@@ -17,30 +17,10 @@
     active: false,
     busy: false,
     error: null,
-    btNames: [],
     update: null,
   };
   const isWindows = state.platform === 'win32';
   const t = (key) => window.I18N[state.lang][key];
-
-  async function windowsDevices() {
-    const all = await navigator.mediaDevices.enumerateDevices();
-    const outs = all.filter((d) => d.kind === 'audiooutput');
-    const fallback = outs.find((d) => d.deviceId === 'default');
-    return outs
-      .filter((d) => d.deviceId !== 'default' && d.deviceId !== 'communications')
-      .map((d) => {
-        const label = d.label || d.deviceId;
-        return {
-          id: d.deviceId,
-          name: label,
-          bluetooth: /bluetooth/i.test(label) || state.btNames.some((n) => label.includes(n)),
-          isDefault: !!fallback && fallback.groupId === d.groupId && fallback.label.endsWith(label),
-          volume: state.settings[d.deviceId]?.volume ?? 100,
-          muted: state.settings[d.deviceId]?.muted ?? false,
-        };
-      });
-  }
 
   const visible = () => state.devices.filter((d) => $('showAll').checked || d.bluetooth || d.isDefault);
   // The Windows default output always plays, so it counts as selected.
@@ -75,14 +55,9 @@
     button.addEventListener('click', async () => {
       const muted = !device.muted;
       try {
-        if (isWindows) {
-          device.muted = muted;
-          remember(device);
-          window.Mirror.set(device.id, 'muted', muted);
-        } else {
-          await window.api.mute(device.id, muted);
-          device.muted = muted;
-        }
+        await window.api.mute(device.id, muted);
+        device.muted = muted;
+        if (isWindows) remember(device);
         render();
       } catch (err) {
         showError(err);
@@ -136,12 +111,8 @@
     input.addEventListener('input', () => {
       device.volume = Number(input.value);
       out.textContent = percent(input.value);
-      if (!isWindows) {
-        sendVolume(device.id, device.volume);
-        return;
-      }
-      remember(device);
-      window.Mirror.set(device.id, 'volume', device.volume);
+      if (isWindows) remember(device);
+      sendVolume(device.id, device.volume);
     });
     return row(name, input, out);
   }
@@ -149,7 +120,7 @@
   // Linux has to rebuild the audio route to change a delay.
   async function applyDelay(device) {
     if (isWindows) {
-      window.Mirror.set(device.id, 'delay', effectiveDelay(device.id));
+      await window.api.delay(device.id, effectiveDelay(device.id));
       return;
     }
     if (!state.active || !state.selected.has(device.id)) return;
@@ -299,27 +270,29 @@
     if (state.update) $('updateText').textContent = t('update').replace('{v}', state.update);
   }
 
-  function showError(err) {
+  function showError(error) {
+    const err = typeof error === 'string' ? new Error(error) : error;
     const code = Object.keys(window.I18N.en).find((k) => /^[A-Z_]+$/.test(k) && err.message.includes(k));
     state.error = code ? t(code) : `${t('failed')}: ${err.message}`;
     renderControls();
   }
 
   let signature = '';
-  async function refresh(force = false) {
+  async function refresh(force = false, rescanning = false) {
     if (state.busy || (!force && editing())) return;
     try {
-      let devices;
-      let active = state.active;
-      if (isWindows) devices = await windowsDevices();
-      else ({ devices, active } = await window.api.list());
+      const { devices, active } = await window.api.list(rescanning);
       // A drag or typing may have started while the list was loading.
       if (!force && editing()) return;
+      // Windows volume and mute belong to this app, so the saved values are applied here.
+      if (isWindows) devices.forEach((d) => Object.assign(d, state.settings[d.id]));
       const next = JSON.stringify([active, devices.map((d) => [d.id, d.name, d.volume, d.muted, d.isDefault, d.bluetooth])]);
+      const dropped = isWindows && state.active && !active;
       state.devices = devices;
       state.active = active;
+      if (dropped) state.error = t('CHANGED');
       // Redraw only on real changes, so sliders are not interrupted.
-      if (force || next !== signature) {
+      if (force || dropped || next !== signature) {
         signature = next;
         render();
       }
@@ -334,12 +307,12 @@
     renderControls();
     try {
       if (state.active) {
-        await (isWindows ? window.Mirror.stop() : window.api.stop());
+        await window.api.stop();
         state.active = false;
       } else {
-        if (isWindows) await window.Mirror.start(chosen().filter((d) => !d.isDefault)
-          .map((d) => ({ ...d, delay: effectiveDelay(d.id) })));
-        else await window.api.start(chosen().map((d) => d.id), delaysFor(chosen()));
+        const targets = chosen();
+        const levels = Object.fromEntries(targets.map((d) => [d.id, { volume: d.volume, muted: d.muted }]));
+        await window.api.start(targets.map((d) => d.id), delaysFor(targets), levels);
         state.active = true;
       }
       state.busy = false;
@@ -371,23 +344,11 @@
     state.error = null;
     render();
   });
-  const rescan = async () => {
-    if (isWindows) state.btNames = await window.api.bluetoothNames();
+  const rescan = () => {
     state.error = null;
-    await refresh(true);
+    return refresh(true, true);
   };
   $('refresh').addEventListener('click', rescan);
-
-  if (isWindows) {
-    navigator.mediaDevices.addEventListener('devicechange', async () => {
-      // Stop first: a new default output could otherwise feed back into itself.
-      const wasActive = state.active;
-      if (wasActive) await window.Mirror.stop();
-      state.active = false;
-      await rescan();
-      if (wasActive) showError(new Error('CHANGED'));
-    });
-  }
 
   // Follow the system accent colour; the stylesheet colour is the fallback.
   async function applyAccent() {
@@ -415,12 +376,12 @@
   $('download').addEventListener('click', () => window.api.open('releases'));
   $('version').textContent = `v${await window.api.version()}`;
   // Not awaited, so a slow network never delays the device list.
-  window.api.checkUpdate().then((version) => {
+  window.Update.check($('version').textContent).then((version) => {
     state.update = version;
     renderUpdate();
   });
 
   render();
   await rescan();
-  if (!isWindows) setInterval(refresh, 3000);
+  setInterval(refresh, 3000);
 })();

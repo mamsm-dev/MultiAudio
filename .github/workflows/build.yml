@@ -1,7 +1,7 @@
 name: Build
 on:
   push:
-    branches: [main]
+    branches: [main, rust]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -15,39 +15,55 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, name: linux, script: 'dist:linux' }
-          - { os: windows-latest, name: windows, script: 'dist:win' }
+          - { os: ubuntu-22.04, name: linux, bundles: 'deb,rpm,appimage' }
+          - { os: windows-latest, name: windows, bundles: 'nsis,msi' }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check that the tag matches the version and CHANGELOG.md describes it
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          sh scripts/release-notes.sh "$GITHUB_REF_NAME"
+        shell: bash
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools zstd
-      - name: Check that the tag matches package.json
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
-        shell: bash
-      - name: Check that CHANGELOG.md describes this release
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: sh scripts/release-notes.sh "$GITHUB_REF_NAME"
-        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev patchelf rpm libarchive-tools zstd
+          sudo gem install --no-document fpm
       - run: npm install
       - run: npm test
         shell: bash
-      - run: npm run ${{ matrix.script }}
+      - run: npm run icons
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - run: npm run tauri -- build --bundles ${{ matrix.bundles }}
+      - name: Collect installers (and make the Arch package)
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          B=src-tauri/target/release/bundle
+          mkdir dist
+          if [ "$RUNNER_OS" = Linux ]; then
+            cp $B/deb/*.deb dist/MultiAudio-$V-amd64.deb
+            cp $B/rpm/*.rpm dist/MultiAudio-$V-x86_64.rpm
+            cp $B/appimage/*.AppImage dist/MultiAudio-$V-x86_64.AppImage
+            fpm -s deb -t pacman -n multiaudio -v "$V" --no-auto-depends \
+              -d webkit2gtk-4.1 -d gtk3 -d libpulse \
+              --pacman-optional-depends 'pipewire: per-device delay (pw-loopback)' \
+              --pacman-compression zstd -p dist/MultiAudio-$V-x64.pkg.tar.zst dist/MultiAudio-$V-amd64.deb
+          else
+            cp $B/nsis/*.exe dist/MultiAudio-Setup-$V.exe
+            cp $B/msi/*.msi dist/MultiAudio-$V-x64.msi
+          fi
+          ls -l dist
       - uses: actions/upload-artifact@v4
         with:
           name: MultiAudio-${{ matrix.name }}
           if-no-files-found: error
-          path: |
-            dist/*.AppImage
-            dist/*.deb
-            dist/*.rpm
-            dist/*.pkg.tar.zst
-            dist/*.exe
-            dist/*.msi
+          path: dist/*
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
