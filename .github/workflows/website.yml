@@ -1,0 +1,29 @@
+name: Website
+on:
+  push:
+    branches: [website]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run generate
+      - name: Check the generated page
+        run: |
+          grep -q 'One sound, every speaker' .output/public/index.html
+          grep -q 'lang="en"' .output/public/index.html
+          ls .output/public .output/public/_nuxt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: .output/public
+          include-hidden-files: true
