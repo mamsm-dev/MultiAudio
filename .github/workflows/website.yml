@@ -27,7 +27,7 @@ jobs:
           NUXT_APP_BASE_URL: /${{ github.event.repository.name }}/
       - name: Check the generated page
         run: |
-          grep -q 'One sound, every speaker' .output/public/index.html
+          grep -q 'Simultaneous audio output' .output/public/index.html
           grep -q 'lang="en"' .output/public/index.html
           ls .output/public .output/public/_nuxt
       - name: Publish to the gh-pages branch

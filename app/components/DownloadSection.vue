@@ -31,22 +31,26 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section id="download" class="scroll-mt-20 py-16">
-    <h2 class="text-center text-3xl font-bold">{{ t.downloadTitle }}</h2>
-    <p class="mt-2 min-h-6 text-center text-neutral-500">
+  <section id="download" class="scroll-mt-20 py-20">
+    <h2 class="text-center text-3xl font-black">{{ t.downloadTitle }}</h2>
+    <p class="mt-3 text-center text-neutral-600 dark:text-neutral-400">{{ t.downloadText }}</p>
+    <p class="mt-2 min-h-6 text-center text-sm text-neutral-500">
       <template v-if="version">{{ t.latest }}: <bdi>{{ version }}</bdi></template>
     </p>
     <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <li v-for="file in files" :key="file.end">
-        <a :href="linkFor(file.end)" class="block rounded-2xl border border-neutral-200 p-5 hover:border-primary dark:border-neutral-800">
-          <!-- The block follows the page direction; bdi only isolates the Latin text. -->
-          <span class="block text-lg font-bold"><bdi dir="ltr">{{ file.system }}</bdi></span>
-          <span class="block text-primary-ink dark:text-primary"><bdi dir="ltr">{{ file.type }}</bdi></span>
+        <a :href="linkFor(file.end)" class="card group flex items-center justify-between gap-4 p-5">
+          <span>
+            <!-- The block follows the page direction; bdi only isolates the Latin text. -->
+            <span class="block text-lg font-bold"><bdi dir="ltr">{{ file.system }}</bdi></span>
+            <span class="block text-sm text-primary-ink dark:text-primary"><bdi dir="ltr">{{ file.type }}</bdi></span>
+          </span>
+          <span aria-hidden="true" class="flex size-10 items-center justify-center rounded-full bg-primary/10 text-xl text-primary-ink group-hover:bg-primary group-hover:text-neutral-950 dark:text-primary">↓</span>
         </a>
       </li>
     </ul>
-    <p class="mt-6 text-center">
-      <a :href="releases" class="underline underline-offset-4">{{ t.allReleases }}</a>
+    <p class="mt-8 text-center">
+      <a :href="releases" class="underline underline-offset-4 hover:text-primary">{{ t.allReleases }}</a>
     </p>
   </section>
 </template>

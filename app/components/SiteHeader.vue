@@ -14,6 +14,7 @@ const button = 'flex h-10 min-w-10 items-center justify-center rounded-xl border
         <bdi class="hidden min-[420px]:inline">MultiAudio</bdi>
       </a>
       <a href="#features" class="hidden px-3 text-sm sm:block">{{ t.features }}</a>
+      <a href="#how" class="hidden px-3 text-sm sm:block">{{ t.how }}</a>
       <a href="#download" class="px-2 text-sm">{{ t.download }}</a>
       <button type="button" :class="button" @click="toggleLang">{{ t.otherLanguage }}</button>
       <button type="button" :class="button" :aria-label="dark ? t.toLight : t.toDark" @click="toggleTheme">
