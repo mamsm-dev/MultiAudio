@@ -59,6 +59,10 @@ jobs:
             cp $B/msi/*.msi dist/MultiAudio-$V-x64.msi
           fi
           ls -l dist
+          if [ "$RUNNER_OS" = Linux ]; then
+            # Shows the desktop file and icon names that Wayland matches against.
+            dpkg-deb -c dist/*.deb
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: MultiAudio-${{ matrix.name }}

@@ -1,5 +1,5 @@
 //! Linux backend: drives PulseAudio / PipeWire (pipewire-pulse) through pactl.
-use crate::types::{Device, Listing, MAX_DELAY};
+use crate::types::{AppStream, Device, Listing, MAX_DELAY};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::io::ErrorKind;
@@ -62,14 +62,39 @@ fn our_modules(text: &str) -> Vec<String> {
         .collect()
 }
 
-fn device_from(sink: &Value) -> Option<Device> {
-    let name = sink["name"].as_str()?;
-    let volume = sink["volume"]
+fn percent_of(item: &Value) -> u32 {
+    item["volume"]
         .as_object()
         .and_then(|channels| channels.values().next())
         .and_then(|c| c["value_percent"].as_str())
         .and_then(|p| p.trim().trim_end_matches('%').parse().ok())
-        .unwrap_or(100);
+        .unwrap_or(100)
+}
+
+/// A program's stream. Streams without an application name, and our own routing, are skipped.
+fn app_from(input: &Value, sinks: &[Value]) -> Option<AppStream> {
+    let props = &input["properties"];
+    let name = props["application.name"].as_str().or_else(|| props["application.process.binary"].as_str())?;
+    let ours = ["node.name", "media.name"]
+        .iter()
+        .any(|key| props[*key].as_str().is_some_and(|v| v.contains("multiaudio-loop") || v.contains("output.multiaudio")));
+    if ours || name == "pw-loopback" {
+        return None;
+    }
+    let output = sinks.iter().find(|s| s["index"] == input["sink"]).and_then(|s| s["name"].as_str());
+    Some(AppStream {
+        id: input["index"].as_u64()?.to_string(),
+        name: name.to_string(),
+        detail: props["media.name"].as_str().unwrap_or_default().to_string(),
+        volume: percent_of(input),
+        muted: input["mute"].as_bool().unwrap_or(false),
+        output: output.map(String::from),
+    })
+}
+
+fn device_from(sink: &Value) -> Option<Device> {
+    let name = sink["name"].as_str()?;
+    let volume = percent_of(sink);
     Some(Device {
         id: name.to_string(),
         name: sink["description"].as_str().unwrap_or(name).to_string(),
@@ -218,6 +243,39 @@ impl Backend {
     }
 }
 
+impl Backend {
+    pub fn apps(&mut self) -> Result<Vec<AppStream>, String> {
+        let sinks = self.json("sinks")?;
+        Ok(self.json("sink-inputs")?.iter().filter_map(|i| app_from(i, &sinks)).collect())
+    }
+
+    fn is_app(&mut self, id: &str) -> Result<bool, String> {
+        Ok(self.apps()?.iter().any(|a| a.id == id))
+    }
+
+    pub fn app_volume(&mut self, id: &str, percent: u32) -> Result<(), String> {
+        if self.is_app(id)? {
+            (self.run)(&["set-sink-input-volume", id, &format!("{}%", percent.min(100))])?;
+        }
+        Ok(())
+    }
+
+    pub fn app_mute(&mut self, id: &str, muted: bool) -> Result<(), String> {
+        if self.is_app(id)? {
+            (self.run)(&["set-sink-input-mute", id, if muted { "1" } else { "0" }])?;
+        }
+        Ok(())
+    }
+
+    pub fn app_output(&mut self, id: &str, output: &str) -> Result<(), String> {
+        let exists = self.json("sinks")?.iter().any(|s| s["name"] == output);
+        if exists && self.is_app(id)? {
+            (self.run)(&["move-sink-input", id, output])?;
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -297,5 +355,19 @@ mod tests {
         let (mut backend, _) = fake(true);
         let one = vec!["bluez_output.A".to_string(), "nope".to_string()];
         assert_eq!(backend.start(&one, &HashMap::new()), Err("NEED_TWO".to_string()));
+    }
+
+    #[test]
+    fn lists_programs_but_not_our_own_streams() {
+        let sinks: Vec<Value> = serde_json::from_str(r#"[{"index":2,"name":"bluez_output.A"}]"#).unwrap();
+        let inputs: Vec<Value> = serde_json::from_str(r#"[
+            {"index":7,"sink":2,"mute":false,"volume":{"front-left":{"value_percent":"24%"}},
+             "properties":{"application.name":"Google Chrome","media.name":"Playback"}},
+            {"index":8,"sink":2,"properties":{"media.name":"multiaudio output"}},
+            {"index":9,"sink":2,"properties":{"application.name":"pw-loopback"}}]"#).unwrap();
+        let apps: Vec<AppStream> = inputs.iter().filter_map(|i| app_from(i, &sinks)).collect();
+        assert_eq!(apps.len(), 1);
+        assert_eq!((apps[0].id.as_str(), apps[0].volume), ("7", 24));
+        assert_eq!(apps[0].output.as_deref(), Some("bluez_output.A"));
     }
 }

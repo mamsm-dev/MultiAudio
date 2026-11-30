@@ -25,3 +25,15 @@ pub struct Level {
     pub volume: u32,
     pub muted: bool,
 }
+
+/// One program that is playing sound.
+#[derive(Serialize, Clone, Debug)]
+pub struct AppStream {
+    pub id: String,
+    pub name: String,
+    pub detail: String,
+    pub volume: u32,
+    pub muted: bool,
+    /// Output the stream plays on. None where the system does not let us choose.
+    pub output: Option<String>,
+}

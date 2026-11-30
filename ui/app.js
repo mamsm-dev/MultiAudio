@@ -13,6 +13,8 @@
     selected: new Set(read('selected', [])),
     settings: read('settings', {}), // Windows volume and mute per device
     delays: read('delays', {}), // { id: { on, seconds } }
+    tab: 'devices',
+    apps: [],
     devices: [],
     active: false,
     busy: false,
@@ -33,7 +35,7 @@
   const MAX_DELAY = 10;
   // Redrawing replaces the controls, so it waits while one is being dragged or typed in.
   let dragging = false;
-  const editing = () => dragging || document.activeElement?.classList.contains('delay-input');
+  const editing = () => dragging || document.activeElement?.matches('.delay-input, select');
   const delayOf = (id) => ({ on: false, seconds: 0, ...state.delays[id] });
   const effectiveDelay = (id) => (delayOf(id).on ? delayOf(id).seconds : 0);
   const delaysFor = (devices) => Object.fromEntries(devices.map((d) => [d.id, effectiveDelay(d.id)]));
@@ -86,20 +88,24 @@
     return el;
   }
 
-  // Live volume on Linux: one request at a time, always finishing with the newest value.
-  const wanted = new Map();
-  let sending = false;
-  async function sendVolume(id, value) {
-    wanted.set(id, value);
-    if (sending) return;
-    sending = true;
-    while (wanted.size) {
-      const [next, volume] = wanted.entries().next().value;
-      wanted.delete(next);
-      await window.api.volume(next, volume).catch(showError);
-    }
-    sending = false;
+  // Live volume: one request at a time, always finishing with the newest value.
+  function latestOnly(apply) {
+    const wanted = new Map();
+    let sending = false;
+    return async (id, value) => {
+      wanted.set(id, value);
+      if (sending) return;
+      sending = true;
+      while (wanted.size) {
+        const [next, volume] = wanted.entries().next().value;
+        wanted.delete(next);
+        await apply(next, volume).catch(showError);
+      }
+      sending = false;
+    };
   }
+  const sendVolume = latestOnly((id, value) => window.api.volume(id, value));
+  const sendAppVolume = latestOnly((id, value) => window.api.appVolume(id, value));
 
   function volumeRow(device) {
     const name = document.createElement('span');
@@ -231,6 +237,93 @@
     return el;
   }
 
+  function outputPicker(app) {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', `${t('output')} ${app.name}`);
+    const options = state.devices.map((d) => [d.id, d.name]);
+    if (state.active) options.unshift(['multiaudio', t('allSelected')]);
+    select.append(...options.map(([value, text]) => new Option(text, value)));
+    select.value = app.output ?? '';
+    select.addEventListener('change', async () => {
+      const output = select.value;
+      select.blur();
+      try {
+        await window.api.appOutput(app.id, output);
+      } catch (err) {
+        showError(err);
+      }
+      await refresh(true);
+    });
+    const name = document.createElement('span');
+    name.textContent = t('output');
+    return row(name, select);
+  }
+
+  function appCard(app) {
+    const el = document.createElement('div');
+    el.className = 'device' + (app.muted ? ' muted' : '');
+    const top = document.createElement('div');
+    top.className = 'top';
+    const title = document.createElement('div');
+    title.className = 'title';
+    for (const [className, text] of [['name', app.name], ['detail', app.detail]]) {
+      const line = document.createElement('bdi');
+      line.className = className;
+      line.textContent = text;
+      title.append(line);
+    }
+    const mute = document.createElement('button');
+    mute.className = 'mute';
+    mute.title = t(app.muted ? 'unmute' : 'mute');
+    mute.setAttribute('aria-label', `${mute.title} ${app.name}`);
+    mute.setAttribute('aria-pressed', String(app.muted));
+    mute.innerHTML = window.ICONS[app.muted ? 'muted' : 'sound'];
+    mute.addEventListener('click', async () => {
+      try {
+        await window.api.appMute(app.id, !app.muted);
+        await refresh(true);
+      } catch (err) {
+        showError(err);
+      }
+    });
+    top.append(title, mute);
+
+    const name = document.createElement('span');
+    name.textContent = t('volume');
+    const input = range(app.volume, 100, 1, `${t('volume')} ${app.name}`);
+    const out = document.createElement('output');
+    out.dir = 'auto';
+    out.textContent = percent(app.volume);
+    input.addEventListener('input', () => {
+      app.volume = Number(input.value);
+      out.textContent = percent(input.value);
+      sendAppVolume(app.id, app.volume);
+    });
+    el.append(top, row(name, input, out));
+    if (app.output !== null && app.output !== undefined) el.append(outputPicker(app));
+    return el;
+  }
+
+  function renderApps() {
+    const onApps = state.tab === 'apps';
+    $('devices').hidden = onApps;
+    $('deviceBar').hidden = onApps;
+    $('apps').hidden = !onApps;
+    $('mixer').hidden = !(onApps && isWindows);
+    $('note').hidden = !isWindows;
+    $('note').textContent = t(onApps ? 'mixerNote' : 'winNote');
+    $('tabDevices').setAttribute('aria-pressed', String(!onApps));
+    $('tabApps').setAttribute('aria-pressed', String(onApps));
+    if (state.apps.length) {
+      $('apps').replaceChildren(...state.apps.map(appCard));
+    } else {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = t('noApps');
+      $('apps').replaceChildren(empty);
+    }
+  }
+
   function renderControls() {
     const toggle = $('toggle');
     toggle.textContent = state.active ? t('stop') : t('start');
@@ -250,8 +343,6 @@
     $('theme').innerHTML = window.ICONS[dark ? 'sun' : 'moon'];
     $('theme').title = t(dark ? 'light' : 'dark');
     $('theme').setAttribute('aria-label', $('theme').title);
-    $('note').hidden = !isWindows;
-    $('note').textContent = t('winNote');
     const list = visible();
     if (list.length) {
       $('devices').replaceChildren(...list.map(card));
@@ -261,6 +352,7 @@
       empty.textContent = t('empty');
       $('devices').replaceChildren(empty);
     }
+    renderApps();
     renderUpdate();
     renderControls();
   }
@@ -282,13 +374,15 @@
     if (state.busy || (!force && editing())) return;
     try {
       const { devices, active } = await window.api.list(rescanning);
+      const apps = state.tab === 'apps' ? await window.api.apps() : state.apps;
       // A drag or typing may have started while the list was loading.
       if (!force && editing()) return;
       // Windows volume and mute belong to this app, so the saved values are applied here.
       if (isWindows) devices.forEach((d) => Object.assign(d, state.settings[d.id]));
-      const next = JSON.stringify([active, devices.map((d) => [d.id, d.name, d.volume, d.muted, d.isDefault, d.bluetooth])]);
+      const next = JSON.stringify([active, devices.map((d) => [d.id, d.name, d.volume, d.muted, d.isDefault, d.bluetooth]), apps]);
       const dropped = isWindows && state.active && !active;
       state.devices = devices;
+      state.apps = apps;
       state.active = active;
       if (dropped) state.error = t('CHANGED');
       // Redraw only on real changes, so sliders are not interrupted.
@@ -330,6 +424,18 @@
   for (const type of ['pointerup', 'pointercancel', 'blur']) {
     window.addEventListener(type, () => { dragging = false; });
   }
+  $('apps').addEventListener('pointerdown', (e) => {
+    if (e.target.type === 'range') dragging = true;
+  });
+  for (const [id, tab] of [['tabDevices', 'devices'], ['tabApps', 'apps']]) {
+    $(id).addEventListener('click', () => {
+      state.tab = tab;
+      state.error = null;
+      render();
+      refresh(true);
+    });
+  }
+  $('mixer').addEventListener('click', () => window.api.open('mixer'));
   $('toggle').addEventListener('click', toggle);
   $('showAll').checked = read('showAll', false);
   $('showAll').addEventListener('change', () => { save('showAll', $('showAll').checked); render(); });

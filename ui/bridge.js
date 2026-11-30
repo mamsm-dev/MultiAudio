@@ -13,5 +13,9 @@ window.api = (() => {
     volume: (id, value) => invoke('volume', { id, value }),
     mute: (id, muted) => invoke('mute', { id, muted }),
     delay: (id, seconds) => invoke('delay', { id, seconds }),
+    apps: () => invoke('apps'),
+    appVolume: (id, value) => invoke('app_volume', { id, value }),
+    appMute: (id, muted) => invoke('app_mute', { id, muted }),
+    appOutput: (id, output) => invoke('app_output', { id, output }),
   };
 })();

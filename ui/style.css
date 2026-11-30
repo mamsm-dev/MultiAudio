@@ -98,3 +98,15 @@ input[type="range"]::-webkit-slider-thumb {
 .logo circle { fill: var(--on-primary); }
 .logo g { stroke: var(--on-primary); }
 .bar label { display: flex; align-items: center; gap: 8px; }
+
+.tabs { display: flex; border-bottom: 1px solid var(--border); }
+.tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); }
+.tabs button[aria-pressed="true"] { border-bottom-color: var(--primary); color: var(--text); font-weight: 700; }
+.title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.title .name { font-weight: 600; }
+.title .detail { font-size: 12px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.slider select {
+  flex: 1; min-width: 0; font: inherit; padding: 3px 8px;
+  background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+}
+.title bdi { align-self: flex-start; max-width: 100%; }

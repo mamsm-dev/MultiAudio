@@ -25,13 +25,20 @@
     <button id="download" class="ghost" data-t="download"></button>
   </div>
 
-  <section class="bar">
+  <nav class="tabs">
+    <button id="tabDevices" data-t="devicesTab"></button>
+    <button id="tabApps" data-t="appsTab"></button>
+  </nav>
+
+  <section class="bar" id="deviceBar">
     <label><input type="checkbox" id="showAll"> <span data-t="showAll"></span></label>
     <button id="refresh" class="ghost" data-t="refresh"></button>
   </section>
 
   <p id="note" class="note" hidden></p>
   <main id="devices"></main>
+  <main id="apps" hidden></main>
+  <button id="mixer" class="ghost" data-t="mixer" hidden></button>
 
   <footer>
     <p id="status" role="status"></p>
@@ -48,7 +55,6 @@
   <script src="update.js"></script>
   <script src="icons.js"></script>
   <script src="i18n.js"></script>
-  <script src="mirror.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

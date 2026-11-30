@@ -1,6 +1,6 @@
 [package]
 name = "multiaudio"
-version = "2.0.1"
+version = "2.1.0"
 edition = "2021"
 license = "MIT"
 
@@ -17,6 +17,13 @@ open = "5"
 [target.'cfg(windows)'.dependencies]
 cpal = "0.15"
 winreg = "0.52"
+windows = { version = "0.58", features = [
+    "Win32_Foundation", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Com_StructuredStorage",
+    "Win32_System_Threading", "Win32_System_Variant",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+glib = "0.18"
 
 # Smallest, fastest release binary
 [profile.release]
