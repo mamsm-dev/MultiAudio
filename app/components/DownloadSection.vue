@@ -45,7 +45,7 @@ onMounted(async () => {
             <span class="block text-lg font-bold"><bdi dir="ltr">{{ file.system }}</bdi></span>
             <span class="block text-sm text-primary-ink dark:text-primary"><bdi dir="ltr">{{ file.type }}</bdi></span>
           </span>
-          <span class="flex size-11 shrink-0 transition-colors items-center justify-center rounded-full bg-primary/10 text-primary-ink group-hover:bg-primary group-hover:text-neutral-950 dark:text-primary">
+          <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-neutral-950 shadow-md shadow-primary/30 transition group-hover:scale-110 group-hover:brightness-110">
             <IconDownload />
           </span>
         </a>
