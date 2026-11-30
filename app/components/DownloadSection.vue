@@ -39,8 +39,9 @@ onMounted(async () => {
     <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <li v-for="file in files" :key="file.end">
         <a :href="linkFor(file.end)" class="block rounded-2xl border border-neutral-200 p-5 hover:border-primary dark:border-neutral-800">
-          <bdi class="block text-lg font-bold">{{ file.system }}</bdi>
-          <bdi class="text-primary-ink dark:text-primary">{{ file.type }}</bdi>
+          <!-- The block follows the page direction; bdi only isolates the Latin text. -->
+          <span class="block text-lg font-bold"><bdi dir="ltr">{{ file.system }}</bdi></span>
+          <span class="block text-primary-ink dark:text-primary"><bdi dir="ltr">{{ file.type }}</bdi></span>
         </a>
       </li>
     </ul>
