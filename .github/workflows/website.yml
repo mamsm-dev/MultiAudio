@@ -4,8 +4,13 @@ on:
     branches: [website]
   workflow_dispatch:
 
+# Only this job writes, and only to the gh-pages branch.
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: website
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -17,13 +22,23 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run generate
+        env:
+          # The site is served from https://<owner>.github.io/<repository>/
+          NUXT_APP_BASE_URL: /${{ github.event.repository.name }}/
       - name: Check the generated page
         run: |
           grep -q 'One sound, every speaker' .output/public/index.html
           grep -q 'lang="en"' .output/public/index.html
           ls .output/public .output/public/_nuxt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: website
-          path: .output/public
-          include-hidden-files: true
+      - name: Publish to the gh-pages branch
+        run: |
+          cd .output/public
+          touch .nojekyll # GitHub would otherwise hide the _nuxt folder
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Deploy website from $GITHUB_SHA"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}

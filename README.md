@@ -9,3 +9,6 @@ npm run generate  # static output in .output/public
 ```
 
 متن‌های دو زبان در `app/composables/useLang.ts` هستند.
+
+## انتشار / Deployment
+هر پوش روی شاخه `website` سایت را می‌سازد و روی شاخه `gh-pages` می‌گذارد (GitHub Pages).
