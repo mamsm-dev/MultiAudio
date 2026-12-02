@@ -87,6 +87,10 @@ const shot = computed(() => `${base}img/app-${lang.value}-${dark.value ? 'dark' 
 
     <footer class="border-t border-neutral-200 py-8 text-center text-sm text-neutral-500 dark:border-neutral-800">
       {{ t.developer }}: <a href="https://github.com/mamsm-dev" class="underline hover:text-primary"><bdi>mamsm-dev</bdi></a>
+      <p class="mt-2">
+        {{ t.license }}:
+        <a href="https://github.com/mamsm-dev/MultiAudio/blob/main/LICENSE" class="underline hover:text-primary">MIT</a>
+      </p>
     </footer>
   </div>
 </template>

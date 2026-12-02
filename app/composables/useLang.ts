@@ -39,6 +39,7 @@ const messages = {
       'Latency differs between Bluetooth devices. The delay setting can be used to synchronise them.',
     ],
     developer: 'Developer',
+    license: 'Licensed under the',
   },
   fa: {
     title: 'MultiAudio — پخش هم‌زمان صدا روی چند دستگاه',
@@ -80,6 +81,7 @@ const messages = {
       'میزان تأخیر دستگاه‌های بلوتوثی با یکدیگر متفاوت است و می‌توان با تنظیم تأخیر آن‌ها را هماهنگ کرد.',
     ],
     developer: 'توسعه‌دهنده',
+    license: 'منتشر شده با مجوز',
   },
 }
 
