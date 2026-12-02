@@ -34,3 +34,6 @@ npm run icons
 npm run tauri dev
 npm test && cargo test --manifest-path src-tauri/Cargo.toml
 ```
+
+## مجوز
+MIT — فایل `LICENSE`. فونت وزیرمتن با مجوز OFL است (`ui/fonts/OFL.txt`).
