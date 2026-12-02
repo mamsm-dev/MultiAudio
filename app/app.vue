@@ -33,7 +33,7 @@ const shot = computed(() => `${base}img/app-${lang.value}-${dark.value ? 'dark' 
           </h1>
           <p class="mt-6 text-lg leading-8 text-neutral-600 dark:text-neutral-400">{{ t.heroText }}</p>
           <div class="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
-            <a href="#download" class="rounded-xl bg-primary px-8 py-3 font-bold text-neutral-950 shadow-lg shadow-primary/30 hover:brightness-110">
+            <a href="#download" class="flex items-center justify-center rounded-xl bg-primary px-8 py-3 text-center font-bold text-neutral-950 shadow-lg shadow-primary/30 hover:brightness-110">
               {{ t.download }}
             </a>
             <a href="https://github.com/mamsm-dev/MultiAudio" class="flex items-center gap-2 rounded-xl border border-neutral-300 px-6 py-3 hover:border-primary dark:border-neutral-700">
