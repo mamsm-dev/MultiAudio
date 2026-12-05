@@ -3,7 +3,7 @@ window.I18N = {
   fa: {
     showAll: 'نمایش همه خروجی‌ها', refresh: 'بازخوانی', start: 'شروع پخش همزمان', stop: 'توقف',
     dark: 'تیره', light: 'روشن', other: 'English', volume: 'صدا', delay: 'تأخیر', seconds: 'ثانیه', percent: '٪',
-    developer: 'توسعه‌دهنده:', devicesTab: 'دستگاه‌ها', appsTab: 'برنامه‌ها', output: 'خروجی',
+    developer: 'توسعه‌دهنده:', systemColor: 'استفاده از رنگ سیستم‌عامل', devicesTab: 'دستگاه‌ها', appsTab: 'برنامه‌ها', output: 'خروجی',
     allSelected: 'همه دستگاه‌های انتخاب‌شده', noApps: 'هیچ برنامه‌ای در حال پخش صدا نیست.',
     mixer: 'تنظیم خروجی هر برنامه در ویندوز',
     mixerNote: 'ویندوز اجازه تغییر خروجی هر برنامه را به برنامه‌های دیگر نمی‌دهد؛ این کار از تنظیمات خود ویندوز انجام می‌شود.', mute: 'بی‌صدا کردن', unmute: 'وصل کردن صدا', download: 'دانلود', update: 'نسخه جدید {v} منتشر شده است.',
@@ -21,7 +21,7 @@ window.I18N = {
   en: {
     showAll: 'Show all outputs', refresh: 'Refresh', start: 'Start playing on all', stop: 'Stop',
     dark: 'Dark', light: 'Light', other: 'فارسی', volume: 'Volume', delay: 'Delay', seconds: 's', percent: '%',
-    developer: 'Developer:', devicesTab: 'Devices', appsTab: 'Applications', output: 'Output',
+    developer: 'Developer:', systemColor: 'Use the system accent colour', devicesTab: 'Devices', appsTab: 'Applications', output: 'Output',
     allSelected: 'All selected devices', noApps: 'No application is playing sound.',
     mixer: 'Choose app outputs in Windows',
     mixerNote: 'Windows does not let other apps change where a program plays; use Windows settings for that.', mute: 'Mute', unmute: 'Unmute', download: 'Download', update: 'Version {v} is available.',

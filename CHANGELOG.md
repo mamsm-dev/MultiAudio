@@ -1,5 +1,21 @@
 # تغییرات / Changelog
 
+## 2.2.0
+
+### English
+- The interface was redesigned to follow the MAM design system (Obsidian, Carbon, Platinum, Silver and Ice Blue).
+- Two accent colours: the design-system Ice Blue (default) and the system accent colour, switched with a new palette button.
+- Dark and light themes share the same design; colours are adjusted automatically to stay readable.
+- New fonts: Outfit, Plus Jakarta Sans, Vazirmatn and JetBrains Mono.
+- New application icon.
+
+### فارسی
+- ظاهر برنامه مطابق سیستم دیزاین MAM (Obsidian، Carbon، Platinum، Silver و Ice Blue) بازطراحی شد.
+- دو رنگ اصلی: رنگ پیش‌فرض Ice Blue از سیستم دیزاین و رنگ سیستم‌عامل که با دکمه جدید پالت رنگ عوض می‌شود.
+- حالت تیره و روشن از یک طراحی مشترک پیروی می‌کنند و رنگ‌ها برای خوانایی به‌طور خودکار تنظیم می‌شوند.
+- فونت‌های جدید: Outfit، Plus Jakarta Sans، وزیرمتن و JetBrains Mono.
+- آیکون جدید برنامه.
+
 ## 2.1.0
 
 ### English

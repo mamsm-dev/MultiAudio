@@ -9,6 +9,8 @@
   const state = {
     platform: await window.api.platform(),
     lang: read('lang', 'fa'),
+    colorMode: read('colorMode', 'default'), // 'default' (design system) or 'system'
+    accent: '#A9DDF5',
     theme: read('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
     selected: new Set(read('selected', [])),
     settings: read('settings', {}), // Windows volume and mute per device
@@ -169,7 +171,10 @@
     input.disabled = !current.on || state.busy;
 
     const unit = document.createElement('span');
-    unit.textContent = `${t('seconds')} (0–${MAX_DELAY})`;
+    const range = document.createElement('bdi');
+    range.dir = 'ltr';
+    range.textContent = `0–${MAX_DELAY}`;
+    unit.append(`${t('seconds')} (`, range, ')');
 
     const store = (seconds) => {
       state.delays[device.id] = { on: box.checked, seconds };
@@ -343,6 +348,12 @@
     $('theme').innerHTML = window.ICONS[dark ? 'sun' : 'moon'];
     $('theme').title = t(dark ? 'light' : 'dark');
     $('theme').setAttribute('aria-label', $('theme').title);
+    const system = state.colorMode === 'system';
+    $('color').innerHTML = window.ICONS.palette;
+    $('color').title = t('systemColor');
+    $('color').setAttribute('aria-label', t('systemColor'));
+    $('color').setAttribute('aria-pressed', String(system));
+    paintColors();
     const list = visible();
     if (list.length) {
       $('devices').replaceChildren(...list.map(card));
@@ -456,27 +467,60 @@
   };
   $('refresh').addEventListener('click', rescan);
 
-  // Follow the system accent colour; the stylesheet colour is the fallback.
-  async function applyAccent() {
-    const color = await window.api.accent().catch(() => null);
-    const root = document.documentElement.style;
-    if (!color) {
-      root.removeProperty('--primary');
-      root.removeProperty('--on-primary');
-      return;
-    }
-    // Pick black or white text, whichever contrasts more with the accent.
+  // Colours. The accent comes from the design system or from the device; the theme decides
+  // how it must be adjusted to stay readable as text, borders and slider fills.
+  const DEFAULT_ACCENT = '#A9DDF5';
+  const lum = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => {
-      const c = parseInt(color.slice(i, i + 2), 16) / 255;
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
       return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
     });
-    root.setProperty('--primary', color);
-    root.setProperty('--on-primary', 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000' : '#fff');
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const mix = (hex, target, amount) => '#' + [1, 3, 5].map((i) => {
+    const from = parseInt(hex.slice(i, i + 2), 16);
+    const to = parseInt(target.slice(i, i + 2), 16);
+    return Math.round(from + (to - from) * amount).toString(16).padStart(2, '0');
+  }).join('');
+  // The closest colour to `hex` that reaches the contrast `min` against `bg`.
+  function readable(hex, bg, min) {
+    const target = lum(bg) > 0.5 ? '#000000' : '#ffffff';
+    for (let amount = 0; amount <= 1; amount += 0.05) {
+      const candidate = mix(hex, target, amount);
+      if (contrast(candidate, bg) >= min) return candidate;
+    }
+    return target;
   }
-  applyAccent();
+
+  function paintColors() {
+    const dark = state.theme === 'dark';
+    const accent = state.colorMode === 'system' ? state.accent : DEFAULT_ACCENT;
+    // Ice Blue turns grey when it is only darkened, so light mode uses a chosen blue of the same hue.
+    const ink = !dark && accent === DEFAULT_ACCENT ? '#1F7399' : readable(accent, dark ? '#171A20' : '#F4F6F8', 4.5);
+    const dim = (hex) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, 0.12)`;
+    const root = document.documentElement.style;
+    root.setProperty('--accent', accent);
+    root.setProperty('--on-accent', contrast(accent, '#08090B') >= contrast(accent, '#F4F6F8') ? '#08090B' : '#F4F6F8');
+    root.setProperty('--accent-ink', ink);
+    root.setProperty('--accent-soft', dim(ink));
+  }
+
+  async function readSystemAccent() {
+    if (state.colorMode !== 'system') return;
+    const color = await window.api.accent().catch(() => null);
+    state.accent = color || DEFAULT_ACCENT;
+    paintColors();
+  }
   // Picks up changes made while the app is open.
-  window.addEventListener('focus', applyAccent);
-  setInterval(applyAccent, 5000);
+  window.addEventListener('focus', readSystemAccent);
+  setInterval(readSystemAccent, 5000);
+  $('color').addEventListener('click', async () => {
+    state.colorMode = state.colorMode === 'system' ? 'default' : 'system';
+    save('colorMode', state.colorMode);
+    await readSystemAccent();
+    render();
+  });
 
   $('github').addEventListener('click', () => window.api.open('repo'));
   $('download').addEventListener('click', () => window.api.open('releases'));
@@ -488,6 +532,7 @@
   });
 
   render();
+  readSystemAccent();
   await rescan();
   setInterval(refresh, 3000);
 })();

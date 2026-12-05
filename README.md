@@ -36,4 +36,4 @@ npm test && cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 ## مجوز
-MIT — فایل `LICENSE`. فونت وزیرمتن با مجوز OFL است (`ui/fonts/OFL.txt`).
+MIT — فایل `LICENSE`. فونت‌های Outfit، Plus Jakarta Sans، وزیرمتن و JetBrains Mono با مجوز OFL هستند (`ui/fonts/licenses`).
