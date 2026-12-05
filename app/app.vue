@@ -6,7 +6,15 @@ const base = useRuntimeConfig().app.baseURL
 useHead({
   title: () => t.value.title,
   htmlAttrs: { lang: () => lang.value, dir: () => (lang.value === 'fa' ? 'rtl' : 'ltr') },
-  meta: [{ name: 'description', content: () => t.value.description }],
+  meta: [
+    { name: 'description', content: () => t.value.description },
+    { property: 'og:image', content: `https://mamsm-dev.github.io${base}img/og-banner.png` },
+    { property: 'og:image:width', content: '1672' },
+    { property: 'og:image:height', content: '941' },
+    { property: 'og:image:alt', content: 'MultiAudio, multi-output audio' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:image', content: `https://mamsm-dev.github.io${base}img/og-banner.png` },
+  ],
   link: [{ rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg` }],
 })
 
