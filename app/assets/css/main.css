@@ -2,38 +2,75 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --color-primary: #18b0b0;
-  --color-primary-ink: #0b6e6e;
-  --font-sans: Vazirmatn, ui-sans-serif, system-ui, sans-serif;
+/* MAM design system: Obsidian / Carbon / Platinum / Silver / Ice. Light mode is derived from it. */
+:root {
+  --bg: #F4F6F8; --surface: #FFFFFF;
+  --text: #08090B; --muted: #4A5260;
+  --accent: #A9DDF5; --on-accent: #08090B; --accent-ink: #1F7399;
+  --line: rgba(8, 9, 11, 0.10); --line-strong: rgba(8, 9, 11, 0.18);
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
+}
+:root.dark {
+  --bg: #08090B; --surface: #171A20;
+  --text: #F4F6F8; --muted: #BFC4CC;
+  --accent-ink: #A9DDF5;
+  --line: rgba(244, 246, 248, 0.08); --line-strong: rgba(244, 246, 248, 0.14);
+  color-scheme: dark;
 }
 
-@font-face {
-  font-family: Vazirmatn;
-  src: url("../fonts/Vazirmatn.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-ink: var(--accent-ink);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --font-display: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-persian: "Vazirmatn", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Vazirmatn", ui-monospace, SFMono-Regular, monospace;
 }
 
-html { scroll-behavior: smooth; color-scheme: light; }
-html.dark { color-scheme: dark; }
+@font-face { font-family: Outfit; src: url("../fonts/Outfit.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../fonts/PlusJakartaSans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: Vazirmatn; src: url("../fonts/Vazirmatn.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/JetBrainsMono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-sans); letter-spacing: 0.01em; }
+:lang(fa) body, :lang(fa) .font-display { font-family: var(--font-persian); }
+:lang(fa) body { letter-spacing: 0; }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+
+/* Transitions follow the design system: 200ms with the "settle" easing */
+@utility settle {
+  transition: color 200ms var(--ease-settle), background-color 200ms var(--ease-settle), border-color 200ms var(--ease-settle);
+}
 
 @layer components {
-  .card {
-    @apply h-full rounded-2xl border border-neutral-200 bg-white transition duration-200 hover:-translate-y-1 hover:border-primary hover:shadow-xl hover:shadow-primary/10 dark:border-neutral-800 dark:bg-neutral-900/60;
-  }
+  .container-page { @apply mx-auto max-w-6xl px-5 sm:px-8; }
+  .section { @apply py-20 sm:py-24 lg:py-28; }
+  .kicker { @apply font-medium text-xs uppercase text-ink tracking-[0.12em]; }
+  :lang(fa) .kicker { @apply normal-case tracking-normal; }
+  .panel { @apply rounded-[14px] border border-line bg-surface settle; }
+  .btn { @apply inline-flex h-11 items-center justify-center gap-2.5 rounded-[10px] border px-6 text-sm font-semibold settle; }
+  .btn-primary { @apply border-accent bg-accent text-on-accent hover:border-fg hover:bg-fg hover:text-bg; }
+  .btn-ghost { @apply border-line-strong text-fg hover:border-ink; }
 }
 
-.hero-backdrop {
+.hero-pattern {
   background-image:
-    radial-gradient(60% 60% at 50% 0%, rgb(24 176 176 / 0.22), transparent 70%),
-    linear-gradient(rgb(128 128 128 / 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(128 128 128 / 0.09) 1px, transparent 1px);
-  background-size: 100% 100%, 44px 44px, 44px 44px;
-  mask-image: linear-gradient(black 70%, transparent);
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(75% 90% at 50% 0%, #000 30%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .card { transition: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
