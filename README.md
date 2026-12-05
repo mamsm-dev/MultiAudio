@@ -1,32 +1,48 @@
+<p align="center">
+  <img src="build/banner.png" alt="MultiAudio, multi-output audio" width="100%">
+</p>
+
 # MultiAudio
 
-پخش همزمان صدا روی چند دستگاه بلوتوثی. Play audio through several Bluetooth devices at once.
+[فارسی](README.fa.md)
 
-## دانلود
-خروجی‌ها در تب **Actions** (بخش Artifacts) ساخته می‌شوند. با پوش کردن تگی مثل `v1.0.0` یک Release هم ساخته می‌شود.
+Play audio through several Bluetooth devices at once.
 
-| سیستم | فایل | نصب |
+MultiAudio finds the audio devices connected to your computer, lets you pick the ones you want, and sends the same sound to all of them. It runs on Linux and Windows.
+
+## Features
+
+- **Several outputs at once:** choose any number of connected devices, and they play the same audio together.
+- **Per-device controls:** volume, mute, and a delay (0 to 10 seconds, or off) to line up devices with different Bluetooth latency.
+- **Per-application control (Linux):** set the volume and mute of each program, and choose which output each program uses.
+- **Per-application volume (Windows):** set the volume and mute of each program.
+- **Bilingual interface:** English and Persian (فارسی), with full right-to-left layout.
+- **Light and dark themes,** with a default accent colour or your system's accent colour.
+- **Update check:** when the app opens, it checks GitHub for a newer release (if you are online).
+
+## Downloads
+
+Installers are published on the [Releases](https://github.com/mamsm-dev/MultiAudio/releases) page.
+
+| System | File | Install |
 |---|---|---|
 | Debian / Ubuntu | `.deb` | `sudo apt install ./MultiAudio-*.deb` |
 | Fedora | `.rpm` | `sudo dnf install ./MultiAudio-*.rpm` |
 | Arch | `.pkg.tar.zst` | `sudo pacman -U MultiAudio-*.pkg.tar.zst` |
-| سایر توزیع‌ها | `.AppImage` | `chmod +x` و اجرا |
-| Windows | `.exe` یا `.msi` | اجرای فایل |
+| Other Linux | `.AppImage` | `chmod +x` and run |
+| Windows | `.exe` or `.msi` | Run the file |
 
-برنامه هنگام باز شدن، آخرین Release را بررسی می‌کند. برای انتشار نسخه جدید: عدد `version` در `package.json` را بالا ببرید و تگ هم‌نام آن را پوش کنید.
+## How it works
 
-پیش از زدن تگ، تغییرات نسخه را زیر عنوان `## x.y.z` در `CHANGELOG.md` بنویسید؛ همان متن توضیحات Release می‌شود (هر دو بخش `### English` و `### فارسی` لازم‌اند).
+- **Linux:** creates a combined output with `pactl` (`module-combine-sink`) through the Rust core. It works with PulseAudio and PipeWire. The `pactl` tool must be installed (install it yourself when using the AppImage).
+- **Delay (Linux):** needs `pw-loopback` from PipeWire.
+- **Windows:** captures the default output with WASAPI and plays it on the other selected devices, with a per-device delay buffer.
 
-## نحوه کار
-- **لینوکس:** با `pactl` یک خروجی ترکیبی (`module-combine-sink`) از داخل هسته Rust می‌سازد. روی PulseAudio و PipeWire. بسته `pactl` لازم است (برای AppImage خودتان نصب کنید).
-- **برنامه‌ها:** صدای هر برنامه جدا تنظیم می‌شود؛ انتخاب خروجی هر برنامه فقط در لینوکس.
-- **تأخیر:** برای هر دستگاه عددی بین ۰ تا ۱۰ ثانیه، با امکان غیرفعال کردن. در لینوکس به `pw-loopback` (PipeWire) نیاز دارد.
-- **ویندوز:** صدای خروجی پیش‌فرض را با WASAPI دریافت و روی دستگاه‌های دیگر پخش می‌کند؛ برای هماهنگی، تأخیر هر دستگاه قابل تنظیم است.
+Bluetooth latency differs between devices, so the sounds may not be perfectly in sync. Use the delay setting to adjust them. The Windows installers are not digitally signed, so Windows may show a warning on first run.
 
-تأخیر بلوتوث بین دستگاه‌ها فرق دارد و ممکن است صداها کاملاً همزمان نباشند. فایل‌های ویندوز امضای دیجیتال ندارند.
+## Development
 
-## توسعه
-Rust، Node.js و [پیش‌نیازهای Tauri](https://tauri.app/start/prerequisites/) لازم است.
+You need Rust, Node.js, and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```bash
 npm install
@@ -35,5 +51,14 @@ npm run tauri dev
 npm test && cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-## مجوز
-MIT — فایل `LICENSE`. فونت‌های Outfit، Plus Jakarta Sans، وزیرمتن و JetBrains Mono با مجوز OFL هستند (`ui/fonts/licenses`).
+## Releasing
+
+1. Bump `version` in `package.json` and `src-tauri/Cargo.toml`.
+2. Write the changes under a `## x.y.z` heading in `CHANGELOG.md`, with both `### English` and `### فارسی` sections. This text becomes the release notes.
+3. Push a tag with the same version, for example `v2.2.0`. The workflow builds all installers and creates the release.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The fonts Outfit, Plus Jakarta Sans, Vazirmatn and JetBrains Mono are under the SIL Open Font License (see `ui/fonts/licenses`).
+
+Developed by [mamsm-dev](https://github.com/mamsm-dev).
